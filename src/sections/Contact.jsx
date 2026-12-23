@@ -3,6 +3,7 @@ import emailjs from '@emailjs/browser'
 import { useInView } from '../hooks/useInView'
 import { site } from '../data/site'
 
+
 // ─── EmailJS config ───────────────────────────────────────────────────────────
 // Create a .env file in the project root and add:
 //   VITE_EMAILJS_SERVICE_ID=your_service_id

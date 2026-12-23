@@ -159,27 +159,47 @@ function ContactForm() {
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: undefined }))
   }
 
-  const submit = async e => {
-    e.preventDefault()
-    const errs = validate(form)
-    if (Object.keys(errs).length) { setErrors(errs); return }
+  
+const submit = async e => {
+  e.preventDefault()
 
-    setStatus(STATES.loading)
-    try {
-      if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
-        // EmailJS not configured — simulate success so the UI is testable
-        await new Promise(r => setTimeout(r, 800))
-        setStatus(STATES.success)
-        setForm(EMPTY)
-        return
-      }
-      await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, formRef.current, { publicKey: EMAILJS_PUBLIC_KEY })
-      setStatus(STATES.success)
-      setForm(EMPTY)
-    } catch {
-      setStatus(STATES.error)
-    }
+  const errs = validate(form)
+  if (Object.keys(errs).length) {
+    setErrors(errs)
+    return
   }
+
+  setStatus(STATES.loading)
+
+  try {
+    // Do not report success if EmailJS is not configured
+    if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
+      throw new Error('EmailJS configuration is missing')
+    }
+
+    // Send the actual email first
+    await emailjs.sendForm(
+      EMAILJS_SERVICE_ID,
+      EMAILJS_TEMPLATE_ID,
+      formRef.current,
+      { publicKey: EMAILJS_PUBLIC_KEY }
+    )
+
+    // Track conversion only after successful email delivery
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'conversion', {
+        send_to: 'AW-11130959569/pUI9CLfdg9MdENHt07sp'
+      })
+    }
+
+    setStatus(STATES.success)
+    setForm(EMPTY)
+
+  } catch (error) {
+    console.error('Contact form submission failed:', error)
+    setStatus(STATES.error)
+  }
+}
 
   return (
     <div
